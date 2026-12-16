@@ -124,6 +124,12 @@
   .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   input,textarea{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#faf6ec;font:inherit;font-size:.95rem;color:var(--ink)}
   input:focus,textarea:focus{outline:2px solid var(--burgundy);border-color:transparent}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,24px);opacity:0;pointer-events:none;z-index:60;display:flex;align-items:center;gap:10px;background:var(--burgundy);color:#f5ecd9;padding:11px 14px 11px 18px;border-radius:999px;font:400 .84rem var(--sans);box-shadow:0 10px 30px rgba(40,10,30,.3);transition:.3s;white-space:nowrap;max-width:94vw}
+  .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast b{font-weight:600}
+  .toast button{border:1px solid rgba(245,236,217,.5);background:transparent;color:#f5ecd9;border-radius:999px;padding:5px 12px;font:500 .7rem var(--sans);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+  .cart-btn.bump{animation:bump .45s}
+  @keyframes bump{40%{transform:scale(1.12)}}
   .pay{background:#e6dbc3;border-radius:10px;padding:12px 14px;font-size:.84rem;color:var(--burgundy)}
   .total{display:flex;justify-content:space-between;font-weight:500;font-size:1.15rem;margin-top:8px}
   .submit{border:none;background:var(--burgundy);color:#f5ecd9;padding:15px;border-radius:999px;font:500 .8rem var(--sans);letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
@@ -239,13 +245,15 @@
       <!-- PAYMENT: Bit / card payment is connected through CONFIG.PAYMENT_URL below -->
       <div class="pay" id="payNote"></div>
       <div class="total"><span>Total</span><span id="total">0</span></div>
-      <button class="submit" id="submitBtn" type="submit">Pay &amp; place order</button>
+      <button class="submit" id="submitBtn" type="submit">Place order</button>
       <div class="msg" id="msg"></div>
     </form>
   </div>
 </aside>
 
 <div class="pmodal" id="pmodal" role="dialog" aria-modal="true" aria-label="Product details"><div class="pbox" id="pbox"></div></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="confirm" id="confirm" role="dialog" aria-modal="true" aria-label="Order confirmation">
   <div class="receipt" id="receipt"></div>
@@ -263,6 +271,12 @@ const CONFIG = {
   // Leave "" to run in DEMO mode (no real payment: goes straight to confirmation).
   // In the provider dashboard, set the "success / return URL" to:  https://YOUR-SITE/?paid=1
   PAYMENT_URL: "",
+
+  // WHATSAPP ORDERS: the shop's WhatsApp number in international format, digits only
+  // (Israel example: 0501234567 becomes "972501234567"). When set, placing an order opens WhatsApp
+  // with the customer's exact order + shipping info already typed, addressed to this number.
+  // Leave "" for demo mode. (Ignored once PAYMENT_URL is set.)
+  WHATSAPP_NUMBER: "",
 
   // EMAILS (free account at emailjs.com). Leave blank for demo mode (nothing is sent).
   // Create ONE email template whose Subject is {{subject}}, "To" is {{to_email}}, body is {{message}}.
@@ -292,7 +306,8 @@ const store = {
   del(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
 let cart = {};
-const demo = () => !CONFIG.PAYMENT_URL;
+const waMode = () => !CONFIG.PAYMENT_URL && !!CONFIG.WHATSAPP_NUMBER.replace(/\D/g,"");
+const demo = () => !CONFIG.PAYMENT_URL && !waMode();
 const emailReady = () => CONFIG.EMAILJS.publicKey && CONFIG.EMAILJS.serviceId && CONFIG.EMAILJS.templateId && window.emailjs;
 const stockInfo = p => p.stock<=0 ? ["Sold out","out"] : p.stock<=5 ? [`Only ${p.stock} left`,"low"] : ["In stock",""];
 
@@ -328,11 +343,20 @@ function renderCart(){
   }).join("") : `<div class="empty">Your bag is empty</div>`;
   $("#total").textContent = money(cartTotal());
   $("#checkout").style.display = ids.length ? "flex" : "none";
-  $("#payNote").textContent = demo()
-    ? "Demo mode: payment is not connected yet, so no money is taken."
+  $("#payNote").textContent = waMode()
+    ? "When you place your order, WhatsApp opens with your order details ready to send to us. Tap Send, and we'll message you to arrange payment and delivery."
+    : demo()
+    ? "Demo mode: nothing is sent and no money is taken."
     : "You'll be taken to a secure payment page (Bit or card). After paying you'll get a confirmation by email.";
 }
 
+let toastT;
+function toast(p){
+  const t=$("#toast"); t.innerHTML=`<span>Added to bag</span><b>${esc(nameOf(p))}</b><button id="toastView">View bag</button>`;
+  t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600);
+  const c=$("#openCart"); c.classList.remove("bump"); void c.offsetWidth; c.classList.add("bump");
+  $("#toastView").onclick=()=>{ t.classList.remove("show"); toggleCart(true); };
+}
 function toggleCart(open){
   $("#drawer").classList.toggle("open",open);
   $("#overlay").classList.toggle("open",open);
@@ -367,11 +391,11 @@ $("#pmodal").addEventListener("click",e=>{ if(e.target.id==="pmodal") closeProdu
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-id],[data-open],[data-close],[data-pq],[data-padd],[data-inc],[data-dec]"); if(!b) return;
   const a=b.dataset;
-  if(a.id){ const p=PRODUCTS.find(x=>x.id==a.id); if((cart[a.id]||0)<p.stock){cart[a.id]=(cart[a.id]||0)+1;} renderCart(); toggleCart(true); return; }
+  if(a.id){ const p=PRODUCTS.find(x=>x.id==a.id); if((cart[a.id]||0)<p.stock){cart[a.id]=(cart[a.id]||0)+1;} renderCart(); toast(p); return; }
   if(a.open) openProduct(a.open);
   if(a.close) closeProduct();
   if(a.pq){ const p=PRODUCTS.find(x=>x.id==popId); const room=Math.max(1,p.stock-(cart[p.id]||0)); popQty=Math.min(room,Math.max(1,popQty+ +a.pq)); renderPopup(); }
-  if(a.padd){ const p=PRODUCTS.find(x=>x.id==popId); cart[p.id]=Math.min(p.stock,(cart[p.id]||0)+popQty); renderCart(); closeProduct(); toggleCart(true); }
+  if(a.padd){ const p=PRODUCTS.find(x=>x.id==popId); cart[p.id]=Math.min(p.stock,(cart[p.id]||0)+popQty); renderCart(); closeProduct(); toast(p); }
   if(a.inc){ const p=PRODUCTS.find(x=>x.id==a.inc); if(cart[a.inc]<p.stock) cart[a.inc]++; renderCart(); }
   if(a.dec){ if(--cart[a.dec]<=0) delete cart[a.dec]; renderCart(); }
 });
@@ -406,6 +430,27 @@ function buildMessage(o, forOwner){
     forOwner ? "" : `We'll prepare your order and contact you if we need anything. Questions? Just reply to this email.\n\n- ${CONFIG.STORE_NAME}`
   ].join("\n");
 }
+function waMessage(o){
+  return [
+    `New order ${o.id} - ${CONFIG.STORE_NAME}`,
+    "",
+    "ORDER",
+    itemsText(o),
+    `Total: ${money(o.total)}`,
+    "",
+    "CUSTOMER",
+    `Name: ${o.customer.name}`,
+    `Phone: ${o.customer.phone}`,
+    `Email: ${o.customer.email}`,
+    "",
+    "SHIPPING ADDRESS",
+    o.shipping.street,
+    [o.shipping.city,o.shipping.postal].filter(Boolean).join(" "),
+    o.shipping.country,
+    o.shipping.notes ? `\nNotes: ${o.shipping.notes}` : ""
+  ].filter((l,i,a)=>l!==undefined).join("\n").replace(/\n{3,}/g,"\n\n");
+}
+const waLink = o => "https://wa.me/"+CONFIG.WHATSAPP_NUMBER.replace(/\D/g,"")+"?text="+encodeURIComponent(waMessage(o));
 async function sendEmails(o){
   if(!emailReady()){ console.log("DEMO: emails not sent", {customer:buildMessage(o,false), owner:buildMessage(o,true)}); return "demo"; }
   const c=CONFIG.EMAILJS; emailjs.init({publicKey:c.publicKey});
@@ -423,21 +468,22 @@ function showConfirmation(o, emailState){
   $("#receipt").innerHTML = `
     <svg><use href="#dd"/></svg>
     <h2>Thank you, ${esc(o.customer.name.split(" ")[0])}</h2>
-    <p class="subl">Your order is confirmed${demo()?" (demo)":""}.</p>
+    <p class="subl">${waMode()?"Your order is ready. One last step: send it to us on WhatsApp.":"Your order is confirmed"+(demo()?" (demo)":"")+"."}</p>
     <div class="ord"><span>Order ${esc(o.id)}</span><span>${new Date(o.date).toLocaleDateString()}</span></div>
     ${lines}
-    <div class="ln tot"><span>Total paid</span><span>${money(o.total)}</span></div>
-    <div class="ln"><span>Payment</span><span>${esc(o.method)}</span></div>
+    <div class="ln tot"><span>${waMode()?"Total":"Total paid"}</span><span>${money(o.total)}</span></div>
+    ${waMode()?"":`<div class="ln"><span>Payment</span><span>${esc(o.method)}</span></div>`}
     <h4>Shipping to</h4>
     <address>${esc(shippingText(o))}${o.shipping.notes?"\nNotes: "+esc(o.shipping.notes):""}</address>
-    <div class="note">${mail}</div>
-    <button class="btn" id="closeConfirm">Continue shopping</button>`;
+    <div class="note">${waMode()?"Your order is only sent once you tap <b>Send</b> in WhatsApp. We'll reply there to arrange payment and delivery.":mail}</div>
+    ${waMode()?`<a class="btn" id="waBtn" href="${waLink(o)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px">Open WhatsApp</a>`:""}
+    <button class="btn" id="closeConfirm">${waMode()?"Done":"Continue shopping"}</button>`;
   $("#confirm").classList.add("open");
   $("#closeConfirm").onclick=()=>{ $("#confirm").classList.remove("open"); };
 }
 async function completeOrder(o){
-  o.status="paid"; o.method = demo() ? "Demo payment" : "Bit / card";
-  let state; try{ state = await sendEmails(o); }catch(err){ console.error(err); state="failed"; }
+  o.status = waMode() ? "placed" : "paid"; o.method = waMode() ? "Arranged on WhatsApp" : demo() ? "Demo payment" : "Bit / card";
+  let state="demo"; if(!waMode()){ try{ state = await sendEmails(o); }catch(err){ console.error(err); state="failed"; } }
   cart={}; renderCart(); toggleCart(false);
   showConfirmation(o,state);
   store.del("dodoOrder");
@@ -455,7 +501,8 @@ $("#checkout").addEventListener("submit",async e=>{
     shipping:{street:f.get("street").trim(),city:f.get("city").trim(),postal:f.get("postal").trim(),country:f.get("country").trim(),notes:f.get("notes").trim()}
   };
   btn.disabled=true;
-  if(demo()){ await completeOrder(o); e.target.reset(); e.target.country.value="Israel"; }
+  if(waMode()){ window.open(waLink(o),"_blank"); }
+  if(demo()||waMode()){ await completeOrder(o); e.target.reset(); e.target.country.value="Israel"; }
   else{
     store.set("dodoOrder",JSON.stringify(o));
     location.href = CONFIG.PAYMENT_URL;
