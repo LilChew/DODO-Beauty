@@ -468,7 +468,11 @@ $("#checkout").addEventListener("submit",async e=>{
     shipping:{street:f.get("street").trim(),city:f.get("city").trim(),postal:f.get("postal").trim(),country:f.get("country").trim(),notes:f.get("notes").trim()}
   };
   btn.disabled=true;
-  if(waMode()){ window.open(waLink(o),"_blank"); }
+  if(waMode()){
+    // open WhatsApp straight from the tap; if the browser blocks the new tab, go there in this tab instead
+    let w=null; try{ w=window.open(waLink(o),"_blank"); }catch(_){}
+    if(!w){ setTimeout(()=>{ location.href=waLink(o); },350); }
+  }
   if(demo()||waMode()){ await completeOrder(o); e.target.reset(); e.target.country.value="Israel"; }
   else{
     store.set("dodoOrder",JSON.stringify(o));
