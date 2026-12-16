@@ -46,8 +46,10 @@
   .at{position:absolute;left:calc((var(--x) - var(--x0)) * var(--k));top:calc((var(--y) - var(--y0)) * var(--k));transform:translate(-50%,-50%);text-align:center}
   .fs{font-size:calc(var(--k) * var(--s) * var(--f))}
 
+  .herotxt{position:absolute;left:calc((431 - var(--x0)) * var(--k));top:calc((173 - var(--y0)) * var(--k));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;text-align:center}
+  .herotxt .title{margin-top:calc(var(--k)*6)} .herotxt .lede{margin-top:calc(var(--k)*4)} .herotxt .shop-now{margin-top:calc(var(--k)*12)}
   .eyebrow{font:500 calc(var(--k)*12.5*var(--f)) var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--burgundy);white-space:nowrap}
-  .title{font-family:var(--serif);font-weight:400;color:var(--burgundy);line-height:1.08;width:calc(var(--k)*340);font-size:calc(var(--k)*35*var(--f));text-wrap:balance}
+  .title{font-family:var(--serif);font-weight:400;color:var(--burgundy);line-height:1.08;width:calc(var(--k)*360);font-size:calc(var(--k)*35*var(--f));text-wrap:balance}
   .lede{font:400 calc(var(--k)*13.4*var(--f))/1.55 var(--sans);color:#3a2a30;width:calc(var(--k)*250)}
   .shop-now{display:inline-block;background:var(--burgundy);color:#f5ecd9;text-decoration:none;font:500 calc(var(--k)*12*var(--f)) var(--sans);letter-spacing:.13em;text-transform:uppercase;padding:calc(var(--k)*9*var(--f)) calc(var(--k)*30*var(--f));border-radius:999px;white-space:nowrap;transition:.2s}
   .shop-now:hover{background:var(--burgundy-2)}
@@ -85,8 +87,7 @@
     .d-only{display:none}
     .m-only{display:block}
     .lede.m-hide{display:none}
-    .title{width:calc(var(--k)*300);top:calc((238 - var(--y0)) * var(--k)) !important;text-wrap:balance}
-    .eyebrow{top:calc((172 - var(--y0)) * var(--k)) !important}
+    .title{width:calc(var(--k)*300)}
   }
   .cards{background:var(--marble) center/cover;padding:26px 18px 30px;border-top:1px solid rgba(169,138,79,.5);box-shadow:inset 0 14px 18px -14px rgba(90,60,30,.35)}
   .cards p.intro{font:400 .95rem/1.55 var(--sans);color:#4a3a36;text-align:center;max-width:380px;margin:0 auto 20px}
@@ -201,10 +202,12 @@
 <div class="wrap" id="top">
   <div class="stage" id="stage">
     <!-- hero -->
-    <div class="at eyebrow" style="--x:431;--y:181">Dodo Cosmetics</div>
-    <h1 class="at title" style="--x:431;--y:214">Glow like you mean it.</h1>
-    <p class="at lede m-hide" style="--x:431;--y:266">Cream blush, a luminous highlighter and a lifting brown mascara. Three little essentials for a fresh, easy look.</p>
-    <a class="at shop-now" href="#shop-anchor" style="--x:431;--y:322">Shop now</a>
+    <div class="herotxt">
+      <div class="eyebrow">Dodo Cosmetics</div>
+      <h1 class="title">Glow like you mean it.</h1>
+      <p class="lede m-hide">Cream blush, a luminous highlighter and a lifting brown mascara. Three little essentials for a fresh, easy look.</p>
+      <a class="shop-now" href="#shop-anchor">Shop now</a>
+    </div>
     <div class="at coll" style="--x:431;--y:417">The Collection</div>
     <div class="at sub" style="--x:431;--y:443">Soft. Sleek. Yours.</div>
     <span id="shop-anchor" class="at" style="--x:431;--y:492;scroll-margin-top:70px"></span>
