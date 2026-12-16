@@ -24,7 +24,7 @@
   body::before{content:"";position:fixed;inset:-40px;z-index:-1;background:var(--scene) center/cover;filter:blur(26px) brightness(.9) saturate(.9)}
 
   header{position:sticky;top:0;z-index:20;background:rgba(236,227,210,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(169,138,79,.35)}
-  .bar{max-width:920px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between}
+  .bar{max-width:1800px;margin:0 auto;padding:10px clamp(16px,3vw,48px);display:flex;align-items:center;justify-content:space-between}
   .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--burgundy)}
   .logo svg{width:34px;height:26px}
   .logo span{font-family:var(--serif);font-size:1.45rem;line-height:1}
@@ -32,7 +32,7 @@
   .cart-btn:hover{background:var(--burgundy-2)}
 
   /* ---------- the scene (everything below scales with the image) ---------- */
-  .wrap{max-width:920px;margin:0 auto;container-type:inline-size;background:var(--stone)}
+  .wrap{max-width:1800px;margin:0 auto;container-type:inline-size;background:var(--stone)}
   .stage{
     --x0:0; --x1:864; --y0:42; --y1:1138; --f:1;
     --vw:calc(var(--x1) - var(--x0)); --vh:calc(var(--y1) - var(--y0));
